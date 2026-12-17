@@ -1,0 +1,9 @@
+[project]
+name = "baton-lab"
+version = "0.0.1"
+description = "Test lab for Baton workflows"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["ruff"]

@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Runs baton from a local install or a verified cached release
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+CACHE_DIR="$REPO_DIR/.state/cache"
+
+read_toml_key() {
+  local key="$1"
+  local pattern=''
+  local value=''
+  pattern="s/^${key} = \"\(.*\)\"/\1/p"
+  value="$(sed -n "$pattern" "$REPO_DIR/.baton.toml" | head -n 1)"
+  printf '%s' "$value"
+}
+
+find_local_baton() {
+  if [ "${BATON_SKIP_LOCAL:-}" = "1" ]
+  then
+    return 1
+  fi
+  if command -v baton >/dev/null 2>&1
+  then
+    command -v baton
+    return 0
+  fi
+  if [ -x "$HOME/.local/bin/baton" ]
+  then
+    printf '%s' "$HOME/.local/bin/baton"
+    return 0
+  fi
+  return 1
+}
+
+verify_sha256() {
+  local file="$1"
+  local expected="$2"
+  local actual=''
+  if command -v sha256sum >/dev/null 2>&1
+  then
+    actual="$(sha256sum "$file" | cut -d' ' -f1)"
+  else
+    actual="$(shasum -a 256 "$file" | cut -d' ' -f1)"
+  fi
+  [ "$actual" = "$expected" ]
+}
+
+cleanup_tmp_dir() {
+  if [ -n "${tmp_dir:-}" ]
+  then
+    rm -rf "$tmp_dir"
+  fi
+}
+
+download_release() {
+  local repo_name="$1"
+  local version="$2"
+  local target="$3"
+  local url=''
+  local tmp_dir=''
+  local api_url=''
+  local asset_id=''
+  url="https://github.com/${repo_name}/releases/download"
+  url="${url}/v${version}/baton.pyz"
+  api_url="https://api.github.com/repos/${repo_name}/releases/tags"
+  api_url="${api_url}/v${version}"
+  if command -v gh >/dev/null 2>&1
+  then
+    tmp_dir="$(mktemp -d)"
+    trap cleanup_tmp_dir EXIT INT TERM
+    gh release download "v${version}" \
+      --repo "$repo_name" \
+      --pattern "baton.pyz" \
+      --dir "$tmp_dir" \
+      --clobber
+    mkdir -p "$(dirname "$target")"
+    mv "$tmp_dir/baton.pyz" "$target"
+    cleanup_tmp_dir
+    trap - EXIT INT TERM
+    tmp_dir=''
+    return 0
+  fi
+  if [ -n "${GH_TOKEN:-}" ]
+  then
+    asset_id="$(
+      printf 'oauth2-bearer = "%s"\n' "$GH_TOKEN" |
+        curl -fsSL \
+          --config - \
+          "$api_url" |
+        tr '{},' '\n' |
+        awk -F: '
+          /"id"/ { gsub(/[^0-9]/, "", $2); id = $2 }
+          /"name"/ && $2 ~ /"baton\.pyz"/ { print id }
+        '
+    )"
+    if [ -z "$asset_id" ]
+    then
+      return 1
+    fi
+    printf 'oauth2-bearer = "%s"\n' "$GH_TOKEN" |
+      curl -fsSL \
+        --config - \
+        -H "Accept: application/octet-stream" \
+        -o "$target" \
+        "https://api.github.com/repos/${repo_name}/releases/assets/${asset_id}"
+  else
+    curl -fsSL -o "$target" "$url"
+  fi
+}
+
+main() {
+  local local_bin=''
+  if local_bin="$(find_local_baton)"
+  then
+    exec "$local_bin" "$@"
+  fi
+  local repo_name=''
+  local version=''
+  local expected=''
+  repo_name="$(read_toml_key baton_repo)"
+  version="$(read_toml_key baton_version)"
+  expected="$(read_toml_key baton_sha256)"
+  if [ -z "$repo_name" ] || [ -z "$version" ] || [ -z "$expected" ]
+  then
+    echo "baton: missing release settings in .baton.toml" >&2
+    return 1
+  fi
+  mkdir -p "$CACHE_DIR"
+  local cached="$CACHE_DIR/baton-${version}.pyz"
+  if [ ! -f "$cached" ]
+  then
+    download_release "$repo_name" "$version" "$cached" || return 1
+  fi
+  if ! verify_sha256 "$cached" "$expected"
+  then
+    echo "baton: sha256 mismatch for ${cached}" >&2
+    rm -f "$cached"
+    return 1
+  fi
+  chmod 555 "$cached"
+  exec python3 "$cached" "$@"
+}
+
+main "$@"

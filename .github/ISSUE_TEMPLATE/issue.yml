@@ -1,0 +1,76 @@
+name: Issue
+description: Structured Baton issue contract
+title: ""
+labels: ["ready"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste secrets, tokens, credentials or private logs.**
+        For vulnerabilities, see `SECURITY.md` at the repository root
+        for the private reporting channel; do not open a public issue.
+        Before claiming, add exactly one `risk:*` label and one
+        `cx:*` label.
+  - type: input
+    id: scope
+    attributes:
+      label: Scope
+      description: Short lowercase area for branch and PR names, e.g. auth
+      placeholder: auth
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Type
+      description: Commit and PR type for this issue
+      options:
+        - feat
+        - fix
+        - refac
+        - test
+        - chore
+        - spec
+    validations:
+      required: true
+  - type: input
+    id: base_branch
+    attributes:
+      label: Base branch
+      description: Branch this issue starts from
+      value: main
+    validations:
+      required: true
+  - type: textarea
+    id: locks
+    attributes:
+      label: Locks
+      description: Files or globs this issue may change, one bullet per line
+      placeholder: |
+        - `src/auth/**`
+        - `tests/test_auth.py`
+    validations:
+      required: true
+  - type: textarea
+    id: contract
+    attributes:
+      label: Contract
+      description: Exact behavior, signatures, types, and edge cases
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance
+      description: Checks and outcomes that prove the issue is done
+    validations:
+      required: true
+  - type: textarea
+    id: blocked_by
+    attributes:
+      label: Blocked by
+      description: >-
+        Issue numbers that must merge first, one per line or comma separated
+      placeholder: "#41"
+    validations:
+      required: false

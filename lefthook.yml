@@ -1,0 +1,20 @@
+commit-msg:
+  parallel: true
+  commands:
+    commit-format:
+      run: ./.baton/baton hook commit-msg {1}
+
+pre-commit:
+  parallel: true
+  commands:
+    branch-guard:
+      run: ./.baton/baton hook guard-branch
+    infra-guard:
+      run: ./.baton/baton hook guard-infra
+    project-check:
+      run: ./.baton/baton hook check
+
+pre-push:
+  commands:
+    push-guard:
+      run: ./.baton/baton hook guard-branch
