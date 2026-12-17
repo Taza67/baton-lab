@@ -8,11 +8,10 @@ description: "Use when working in a repository managed by Baton (.baton.toml or 
 ## Mandatory routing
 
 - If `.baton.toml` or `./.baton/baton` exists, this project uses Baton.
-- Use `./.baton/baton` for lifecycle mutations: claim, labels, comments, PRs,
-  review fixes, handoff, block, decide, and land.
-- Do not use raw `gh` for those Baton-managed mutations or post free-form
-  comments. Creating a conforming issue or posting an exact FIX comment is the
-  only exception while Baton exposes no command for it.
+- Use `./.baton/baton` for lifecycle mutations: `issue create`, claim,
+  labels, comments, PRs, `review`, `fix`, handoff, block, decide, and land.
+- Do not use raw `gh` or raw `git` for those Baton-managed mutations, and
+  never post free-form review comments.
 - Never commit or push directly to the configured base branch.
 - Read the issue body, locks, contract, and acceptance before editing.
 - Keep every changed file inside the issue locks; do not edit tests unless
@@ -36,9 +35,11 @@ description: "Use when working in a repository managed by Baton (.baton.toml or 
 3. Publish: `./.baton/baton submit <id>`. It validates branch and locks,
    commits, rebases, pushes, creates or updates a draft PR, and moves the
    issue from `in-progress` to `in-review`.
-4. Review fixes: after review, `./.baton/baton fix <pr_id>` applies open
+4. Review: `./.baton/baton review <pr_id> --problem "..." --location
+   "path:line" --action "..."` posts one marked FIX comment.
+5. Review fixes: after review, `./.baton/baton fix <pr_id>` applies open
    FIX comments, commits, pushes, and posts a resolved comment.
-5. Land: `./.baton/baton land <pr_id|issue_id>` requires no open FIX
+6. Land: `./.baton/baton land <pr_id|issue_id>` requires no open FIX
    comments and passing PR checks. It squash-merges, moves the issue to
    `done`, removes the worktree, and pulls the base branch.
 

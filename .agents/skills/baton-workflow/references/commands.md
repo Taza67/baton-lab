@@ -29,6 +29,10 @@ for the full CLI surface.
 - `decide <issue_id>`: requires `--choice`; posts DECISION. Optional:
   `--impact`, `--by`, `--reopen`. Replaces a `needs-human` label with
   `ready` when present or when `--reopen` is passed.
+- `review <pr_id>`: post one marked FIX review comment. Requires
+  `--problem`, `--location`, and `--action`.
+- `issue create <file|->`: lint and create one issue, adding `ready`.
+  Options: `--title`, repeatable `--label`; requires `risk:*` and `cx:*`.
 - `context <issue_id>`: print latest decision, handoff, blocked state,
   branch, and locks. Supports `--json`.
 - `status`: table of open issues and PRs with `ID`, `STATE`, `RISK`,

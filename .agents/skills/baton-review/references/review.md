@@ -11,8 +11,10 @@ Location: `src/auth/jwt.py:12`
 Suggested fix: reject tokens without a valid `exp` claim.
 ````
 
-The marker identifies the Baton FIX comment. The parser keeps FIX entries
-until a `kind=fix-resolved` marker appears.
+Post it with `./.baton/baton review <pr_id> --problem "..." --location
+"path:line" --action "..."`. The marker identifies the Baton FIX comment.
+The parser keeps blocking FIX entries until a `kind=fix-resolved` marker
+appears.
 
 ## Resolved marker
 

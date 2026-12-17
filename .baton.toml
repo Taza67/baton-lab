@@ -5,5 +5,5 @@ env_file = ".env.worktree"
 base_port = 18000
 env_files = [".env", ".env.*", "local.properties"]
 baton_repo = "Taza67/baton"
-baton_version = "0.2.3"
-baton_sha256 = "9d4930ae2f7a0fc5e014c21f621d5f5e48761b67174062ab9e37c71599287e06"
+baton_version = "0.3.0"
+baton_sha256 = "6e65e4a77e3d7c921c0a7dab14d23633dd3da328168e720a03ae899296a93fd8"

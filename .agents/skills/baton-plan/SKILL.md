@@ -23,6 +23,9 @@ one isolated agent worktree.
 5. Use `### Blocked by` only for integer issue ids that must merge first.
 6. Run `./.baton/baton issue lint <file>` before opening the issue. Pass
    `--title` and repeatable `--label` to lint those fields too.
+7. Create it with `./.baton/baton issue create <file> --title "..."`
+   and repeatable `--label risk:*`/`--label cx:*`; `ready` is added
+   automatically. The GitHub form remains available for human intake.
 
 Read [issue contract rules](references/issue-contract.md) for the exact
 sections, labels, and lint behavior.

@@ -22,11 +22,11 @@ description: "Use when reviewing or gating a Baton pull request, posting FIX com
 
 ## FIX comments
 
-Post one FIX review comment per concrete defect using Conventional
-Comments: `issue (blocking): <problem>`, followed by `Location:` with
-the file and line, and `Suggested fix:` with one exact action. Keep the
-`<!-- baton:v1 kind=fix run_id=<run-id> -->` marker at the top. Never
-post free-form review comments.
+Post one FIX review comment per concrete defect using
+`./.baton/baton review <pr_id> --problem "..." --location "path:line"
+--action "..."`. Baton generates the Conventional Comment envelope
+(`issue (blocking): <problem>`), `Location:`, `Suggested fix:`, marker,
+and footer. Never post free-form review comments or raw `gh` comments.
 
 Resolve review feedback with `./.baton/baton fix <pr_id>`: it reads
 unresolved FIX markers, runs the fix prompt with the configured agent,
