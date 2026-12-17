@@ -6,4 +6,4 @@ base_port = 18000
 env_files = [".env", ".env.*", "local.properties"]
 baton_repo = "Taza67/baton"
 baton_version = "0.2.3"
-baton_sha256 = "ab65c6a9d068b80c7c57ce703d3b41b22e99b4f20ca912c5cb3fa8910083c0e5"
+baton_sha256 = "9d4930ae2f7a0fc5e014c21f621d5f5e48761b67174062ab9e37c71599287e06"
