@@ -45,67 +45,74 @@ verify_sha256() {
   [ "$actual" = "$expected" ]
 }
 
-cleanup_tmp_dir() {
-  if [ -n "${tmp_dir:-}" ]
-  then
-    rm -rf "$tmp_dir"
-  fi
-}
-
-download_release() {
+download_via_curl() {
   local repo_name="$1"
   local version="$2"
   local target="$3"
   local url=''
-  local tmp_dir=''
   local api_url=''
   local asset_id=''
-  url="https://github.com/${repo_name}/releases/download"
-  url="${url}/v${version}/baton.pyz"
-  api_url="https://api.github.com/repos/${repo_name}/releases/tags"
-  api_url="${api_url}/v${version}"
-  if command -v gh >/dev/null 2>&1
-  then
-    tmp_dir="$(mktemp -d)"
-    trap cleanup_tmp_dir EXIT INT TERM
-    gh release download "v${version}" \
-      --repo "$repo_name" \
-      --pattern "baton.pyz" \
-      --dir "$tmp_dir" \
-      --clobber
-    mkdir -p "$(dirname "$target")"
-    mv "$tmp_dir/baton.pyz" "$target"
-    cleanup_tmp_dir
-    trap - EXIT INT TERM
-    tmp_dir=''
-    return 0
-  fi
+  local tmp_file="$target.download"
+  url="https://github.com/${repo_name}/releases/download/v${version}/baton.pyz"
+  api_url="https://api.github.com/repos/${repo_name}/releases/tags/v${version}"
+  rm -f "$tmp_file"
   if [ -n "${GH_TOKEN:-}" ]
   then
     asset_id="$(
       printf 'oauth2-bearer = "%s"\n' "$GH_TOKEN" |
         curl -fsSL \
           --config - \
-          "$api_url" |
+          "$api_url" 2>/dev/null |
         tr '{},' '\n' |
         awk -F: '
           /"id"/ { gsub(/[^0-9]/, "", $2); id = $2 }
           /"name"/ && $2 ~ /"baton\.pyz"/ { print id }
         '
-    )"
-    if [ -z "$asset_id" ]
+    )" || asset_id=''
+    if [ -n "$asset_id" ]
     then
-      return 1
+      if printf 'oauth2-bearer = "%s"\n' "$GH_TOKEN" |
+        curl -fsSL \
+          --config - \
+          -H "Accept: application/octet-stream" \
+          -o "$tmp_file" \
+          "https://api.github.com/repos/${repo_name}/releases/assets/${asset_id}"
+      then
+        mv "$tmp_file" "$target"
+        return 0
+      fi
     fi
-    printf 'oauth2-bearer = "%s"\n' "$GH_TOKEN" |
-      curl -fsSL \
-        --config - \
-        -H "Accept: application/octet-stream" \
-        -o "$target" \
-        "https://api.github.com/repos/${repo_name}/releases/assets/${asset_id}"
-  else
-    curl -fsSL -o "$target" "$url"
   fi
+  if curl -fsSL -o "$tmp_file" "$url" && mv "$tmp_file" "$target"
+  then
+    return 0
+  fi
+  rm -f "$tmp_file"
+  return 1
+}
+
+download_release() {
+  local repo_name="$1"
+  local version="$2"
+  local target="$3"
+  local tmp_dir=''
+  if command -v gh >/dev/null 2>&1
+  then
+    tmp_dir="$(mktemp -d)"
+    if gh release download "v${version}" \
+      --repo "$repo_name" \
+      --pattern "baton.pyz" \
+      --dir "$tmp_dir" \
+      --clobber >/dev/null 2>&1
+    then
+      mkdir -p "$(dirname "$target")"
+      mv "$tmp_dir/baton.pyz" "$target"
+      rm -rf "$tmp_dir"
+      return 0
+    fi
+    rm -rf "$tmp_dir"
+  fi
+  download_via_curl "$repo_name" "$version" "$target"
 }
 
 main() {
@@ -129,7 +136,11 @@ main() {
   local cached="$CACHE_DIR/baton-${version}.pyz"
   if [ ! -f "$cached" ]
   then
-    download_release "$repo_name" "$version" "$cached" || return 1
+    if ! download_release "$repo_name" "$version" "$cached"
+    then
+      echo "baton: failed to download release v${version} for ${repo_name}" >&2
+      return 1
+    fi
   fi
   if ! verify_sha256 "$cached" "$expected"
   then
