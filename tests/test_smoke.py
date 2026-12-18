@@ -1,6 +1,7 @@
 """Checks the minimal lab test suite runs in CI."""
 
 import unittest
+# Inline review probe.
 
 
 class TestSmoke(unittest.TestCase):
